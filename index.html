@@ -4,35 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>World Clock Retro - Reloj Mundial Vintage</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="crt-overlay crt-flicker"></div>
+  <div class="crt-overlay" aria-hidden="true"></div>
 
   <div class="container">
-    <header>
+    <header class="app-header">
       <h1>WORLD CLOCK</h1>
       <p class="subtitle">RETRO EDITION</p>
     </header>
 
-    <div class="controls">
-      <label>
-        AGREGAR PAIS:
+    <section class="controls" aria-label="Agregar reloj">
+      <div class="field">
+        <label class="field-label" for="countrySelect">Agregar país</label>
         <select id="countrySelect">
-          <option value="">-- SELECCIONAR --</option>
+          <option value="">— Seleccionar —</option>
         </select>
-      </label>
-      <button id="addBtn" disabled>AGREGAR RELOJ</button>
-      <button id="clearAllBtn">ELIMINAR TODOS</button>
-    </div>
-
-    <div class="clocks-grid" id="clocksGrid">
-      <div class="empty-state" id="emptyState">
-        <div class="empty-state-icon">🌍</div>
-        <p>SELECCIONA UN PAIS PARA COMENZAR</p>
       </div>
-    </div>
+      <div class="actions">
+        <button id="addBtn" class="btn btn-primary" disabled>Agregar reloj</button>
+        <button id="clearAllBtn" class="btn btn-danger-ghost">Eliminar todos</button>
+      </div>
+    </section>
+
+    <main class="clocks-grid" id="clocksGrid"></main>
 
     <footer>
       <p>WARDIUZ &copy; 2026</p>

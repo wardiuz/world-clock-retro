@@ -239,9 +239,13 @@ function populateCountrySelect() {
 function loadSavedClocks() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
-    addedClocks = JSON.parse(saved);
-    renderClocks();
+    try {
+      addedClocks = JSON.parse(saved);
+    } catch {
+      addedClocks = [];
+    }
   }
+  renderClocks();
 }
 
 // Save clocks to localStorage
@@ -301,11 +305,18 @@ function clearAllClocks() {
 
 // Render all clocks
 function renderClocks() {
+  // Mark already-added countries in the select
+  Array.from(countrySelect.options).forEach(opt => {
+    if (opt.value) opt.disabled = addedClocks.some(c => c.code === opt.value);
+  });
+  clearAllBtn.disabled = addedClocks.length === 0;
+
   if (addedClocks.length === 0) {
     clocksGrid.innerHTML = `
-      <div class="empty-state" id="emptyState">
+      <div class="empty-state">
         <div class="empty-state-icon">🌍</div>
         <p>SELECCIONA UN PAÍS PARA COMENZAR</p>
+        <p class="hint">Elige un país en la lista y pulsa «Agregar reloj».</p>
       </div>
     `;
     return;
@@ -315,32 +326,40 @@ function renderClocks() {
     const variant = (index % 4) + 1;
     return createClockCard(country, variant);
   }).join('');
+
+  updateAllClocks();
+}
+
+// "America/Argentina/Buenos_Aires" -> "Buenos Aires"
+function formatZoneName(timezone) {
+  return timezone.split('/').pop().replace(/_/g, ' ');
 }
 
 // Create clock card HTML
 function createClockCard(country, variant) {
   return `
-    <div class="clock-card variant-${variant}" data-code="${country.code}">
+    <article class="clock-card variant-${variant}" data-code="${country.code}">
       <div class="clock-header">
-        <div class="country-info">
-          <img class="flag" src="${country.flag}" alt="Bandera de ${country.name}" loading="lazy">
-          <div>
-            <div class="country-name">${country.name}</div>
-            <div class="timezone-label">${country.timezone}</div>
+        <img class="flag" src="${country.flag}" alt="Bandera de ${country.name}" loading="lazy">
+        <div class="country-text">
+          <div class="country-name" title="${country.name}">${country.name}</div>
+          <div class="timezone-label" title="${country.timezone}">
+            <span class="utc-offset" id="offset-${country.code}">UTC</span> · ${formatZoneName(country.timezone)}
           </div>
         </div>
-        <button class="delete-btn" onclick="removeClock('${country.code}')">X</button>
+        <button class="delete-btn" onclick="removeClock('${country.code}')" aria-label="Eliminar reloj de ${country.name}" title="Eliminar">
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <div class="digital-display">
-        <div class="time-display" id="time-${country.code}">
-          --:--:<span class="seconds">--</span>
-        </div>
+        <div class="time-display" id="time-${country.code}">--<span class="colon">:</span>--<span class="colon">:</span><span class="seconds">--</span></div>
+        <span class="ampm" id="ampm-${country.code}">--</span>
       </div>
       <div class="date-display">
-        <div class="weekday" id="weekday-${country.code}">---</div>
-        <div class="full-date" id="date-${country.code}">--/--/----</div>
+        <span class="weekday" id="weekday-${country.code}">---</span>
+        <span class="full-date" id="date-${country.code}">--/--/----</span>
       </div>
-    </div>
+    </article>
   `;
 }
 
@@ -382,9 +401,23 @@ function updateClock(country) {
     const hours = partMap.hour.padStart(2, '0');
     const minutes = partMap.minute.padStart(2, '0');
     const seconds = partMap.second.padStart(2, '0');
-    const ampm = partMap.dayPeriod ? ` <span class="ampm">${partMap.dayPeriod.toUpperCase()}</span>` : '';
 
-    timeElement.innerHTML = `${hours}:${minutes}:<span class="seconds">${seconds}</span>${ampm}`;
+    timeElement.innerHTML = `${hours}<span class="colon">:</span>${minutes}<span class="colon">:</span><span class="seconds">${seconds}</span>`;
+  }
+
+  // AM/PM badge ("p. m." -> "PM")
+  const ampmElement = document.getElementById(`ampm-${country.code}`);
+  if (ampmElement && partMap.dayPeriod) {
+    ampmElement.textContent = partMap.dayPeriod.replace(/[\s.]/g, '').toUpperCase();
+  }
+
+  // UTC offset ("GMT-5" -> "UTC-5")
+  const offsetElement = document.getElementById(`offset-${country.code}`);
+  if (offsetElement) {
+    const tzName = new Intl.DateTimeFormat('en-US', { timeZone: country.timezone, timeZoneName: 'shortOffset' })
+      .formatToParts(now)
+      .find(p => p.type === 'timeZoneName');
+    if (tzName) offsetElement.textContent = tzName.value.replace('GMT', 'UTC');
   }
 
   // Update date display
